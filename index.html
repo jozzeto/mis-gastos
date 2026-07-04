@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mis Gastos</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f0; color: #1a1a18; }
+.app { max-width: 390px; margin: 0 auto; background: #fff; min-height: 100vh; padding: 0 0 2rem; }
+.header { padding: 1rem 1rem 0.75rem; border-bottom: 0.5px solid #e0dfd8; }
+.header-top { display: flex; align-items: center; justify-content: space-between; }
+.header h1 { font-size: 18px; font-weight: 500; color: #1a1a18; }
+.date-label { font-size: 13px; color: #6b6b63; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0.75rem 1rem; }
+.stat-card { background: #f5f5f0; border-radius: 10px; padding: 0.6rem 0.75rem; }
+.stat-card.clickable { cursor: pointer; transition: background 0.15s; }
+.stat-card.clickable:hover { background: #9FE1CB; }
+.stat-card.active { background: #0F6E56; outline: 1.5px solid #085041; }
+.stat-card.active .stat-label { color: #9FE1CB; }
+.stat-card.active .stat-value { color: #fff; }
+.stat-label { font-size: 11px; color: #6b6b63; margin-bottom: 2px; }
+.stat-value { font-size: 15px; font-weight: 500; color: #1a1a18; }
+.stat-value.highlight { color: #0F6E56; }
+.drop-panel { margin: 0 1rem 0.75rem; background: #fff; border: 0.5px solid #e0dfd8; border-radius: 12px; overflow: hidden; animation: fadeIn 0.15s ease; }
+.drop-panel-header { padding: 0.6rem 1rem; background: #0F6E56; border-bottom: 0.5px solid #085041; display: flex; justify-content: space-between; }
+.drop-panel-title { font-size: 13px; font-weight: 500; color: #9FE1CB; }
+.drop-panel-total { font-size: 13px; font-weight: 500; color: #fff; }
+.drop-panel-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 1rem; border-bottom: 0.5px solid #e0dfd8; }
+.drop-panel-row:last-child { border-bottom: none; }
+.drop-panel-name { font-size: 13px; color: #1a1a18; }
+.drop-panel-cat { font-size: 11px; color: #6b6b63; margin-top: 1px; }
+.drop-panel-amount { font-size: 13px; font-weight: 500; color: #1a1a18; }
+.drop-panel-empty { font-size: 13px; color: #9b9b93; padding: 0.75rem 1rem; text-align: center; }
+@keyframes fadeIn { from{opacity:0;}to{opacity:1;} }
+.section-header { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 1rem 0.25rem; }
+.section-header.toggleable { cursor: pointer; user-select: none; }
+.section-header.toggleable:hover .section-chevron { color: #1a1a18; }
+.section-title-text { font-size: 12px; font-weight: 500; color: #6b6b63; text-transform: uppercase; letter-spacing: 0.04em; }
+.section-chevron { font-size: 15px; color: #9b9b93; transition: transform 0.2s; }
+.section-chevron.collapsed { transform: rotate(-90deg); }
+.section-title { font-size: 12px; font-weight: 500; color: #6b6b63; padding: 0.5rem 1rem 0.25rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.collapsible { overflow: hidden; transition: max-height 0.25s ease, opacity 0.2s ease; max-height: 1000px; opacity: 1; }
+.collapsible.collapsed { max-height: 0 !important; opacity: 0; }
+.table-wrap { padding: 0 1rem; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th { font-size: 11px; font-weight: 500; color: #6b6b63; text-align: left; padding: 6px 4px 6px 0; border-bottom: 0.5px solid #e0dfd8; }
+th.col-name{width:32%;}th.col-cat{width:28%;}th.col-amt{width:24%;text-align:right;}th.col-del{width:16%;}
+tbody tr { border-bottom: 0.5px solid #e0dfd8; }
+tbody tr:last-child { border-bottom: none; }
+td { padding: 2px 0; vertical-align: middle; }
+.cell-input { background: transparent; border: none; outline: none; font-size: 13px; color: #1a1a18; width: 100%; padding: 6px 4px 6px 0; font-family: inherit; }
+.cell-input::placeholder { color: #9b9b93; }
+.cell-input.right { text-align: right; padding-right: 2px; }
+select.cell-select { background: transparent; border: none; outline: none; font-size: 13px; color: #1a1a18; width: 100%; padding: 6px 2px 6px 0; font-family: inherit; appearance: none; cursor: pointer; }
+.delete-btn { background: none; border: none; cursor: pointer; color: #9b9b93; font-size: 15px; padding: 6px 4px; display: flex; align-items: center; justify-content: center; margin: auto; }
+.delete-btn:hover { color: #A32D2D; }
+.action-btns { display: flex; gap: 8px; margin: 0.5rem 1rem; }
+.action-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0.5rem; background: none; border: 0.5px dashed #c8c7c0; border-radius: 8px; color: #6b6b63; font-size: 13px; cursor: pointer; font-family: inherit; transition: background 0.12s; }
+.action-btn:hover { background: #f5f5f0; color: #1a1a18; }
+.total-row { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 1rem; border-top: 0.5px solid #e0dfd8; }
+.total-label { font-size: 13px; font-weight: 500; color: #6b6b63; }
+.total-value { font-size: 15px; font-weight: 500; color: #1a1a18; }
+.cat-manager { margin: 0 1rem 0.25rem; background: #fff; border: 0.5px solid #e0dfd8; border-radius: 12px; overflow: hidden; }
+.cat-manager-header { padding: 0.55rem 1rem; background: #0F6E56; display: flex; justify-content: space-between; align-items: center; }
+.cat-manager-title { font-size: 13px; font-weight: 500; color: #9FE1CB; }
+.cat-manager-close { background: none; border: none; color: #9FE1CB; font-size: 16px; cursor: pointer; padding: 0 2px; display: flex; align-items: center; }
+.cat-manager-close:hover { color: #fff; }
+.cat-list { padding: 0.4rem 0; }
+.cat-item { display: flex; align-items: center; justify-content: space-between; padding: 6px 1rem; border-bottom: 0.5px solid #e0dfd8; }
+.cat-item:last-child { border-bottom: none; }
+.cat-item-name { font-size: 13px; color: #1a1a18; }
+.cat-item-default { font-size: 11px; color: #9b9b93; }
+.cat-delete-btn { background: none; border: none; cursor: pointer; color: #9b9b93; font-size: 14px; padding: 2px 4px; display: flex; align-items: center; border-radius: 4px; }
+.cat-delete-btn:hover { color: #A32D2D; }
+.cat-add-form { display: flex; gap: 6px; padding: 8px 1rem; border-top: 0.5px solid #e0dfd8; background: #f5f5f0; }
+.cat-add-input { flex: 1; border: 0.5px solid #c8c7c0; outline: none; font-size: 13px; font-family: inherit; background: #fff; border-radius: 6px; padding: 5px 8px; color: #1a1a18; }
+.cat-add-input::placeholder { color: #9b9b93; }
+.cat-add-input:focus { border-color: #1D9E75; }
+.cat-add-submit { background: #0F6E56; border: none; color: #fff; border-radius: 6px; padding: 5px 12px; font-size: 13px; cursor: pointer; font-family: inherit; white-space: nowrap; }
+.cat-add-submit:hover { background: #085041; }
+.weekly-section { margin: 0 1rem; background: #f5f5f0; border-radius: 12px; overflow: hidden; }
+.weekly-row { display: flex; align-items: center; padding: 9px 1rem; border-bottom: 0.5px solid #e0dfd8; cursor: pointer; transition: background 0.12s; }
+.weekly-row:last-child { border-bottom: none; }
+.weekly-row:hover { background: #fff; }
+.weekly-row.active { background: #0F6E56; }
+.weekly-row.active .weekly-day, .weekly-row.active .weekly-amount { color: #fff; }
+.weekly-row.active .weekly-bar-wrap { background: #085041; }
+.weekly-row.active .weekly-bar { background: #9FE1CB; }
+.weekly-row.active .weekly-chevron { color: #9FE1CB; transform: rotate(90deg); }
+.weekly-day { font-size: 13px; color: #6b6b63; min-width: 80px; }
+.weekly-today .weekly-day { color: #1a1a18; font-weight: 500; }
+.weekly-bar-wrap { flex: 1; margin: 0 10px; height: 4px; background: #e0dfd8; border-radius: 2px; }
+.weekly-bar { height: 4px; background: #9FE1CB; border-radius: 2px; }
+.weekly-amount { font-size: 13px; font-weight: 500; color: #1a1a18; min-width: 64px; text-align: right; }
+.weekly-chevron { font-size: 14px; color: #9b9b93; margin-left: 6px; transition: transform 0.15s; }
+.day-detail-inline { background: #fff; border-bottom: 0.5px solid #e0dfd8; animation: slideIn 0.15s ease; }
+@keyframes slideIn { from{opacity:0;max-height:0;}to{opacity:1;max-height:800px;} }
+.day-detail-header { display: flex; justify-content: space-between; align-items: center; padding: 7px 1rem; background: #085041; border-bottom: 0.5px solid #0F6E56; }
+.day-detail-title { font-size: 12px; font-weight: 500; color: #9FE1CB; }
+.day-detail-total { font-size: 12px; font-weight: 500; color: #fff; }
+.day-detail-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.day-detail-table td { padding: 2px 0; vertical-align: middle; border-bottom: 0.5px solid #e0dfd8; }
+.day-detail-table tr:last-child td { border-bottom: none; }
+.ddt-name { width: 34%; padding-left: 1rem; }
+.ddt-cat { width: 28%; }
+.ddt-amt { width: 24%; text-align: right; }
+.ddt-del { width: 14%; }
+.day-detail-empty { font-size: 13px; color: #9b9b93; padding: 0.75rem 1rem; text-align: center; }
+.day-detail-add-btn { display: flex; align-items: center; gap: 5px; width: 100%; padding: 8px 1rem; background: none; border: none; border-top: 0.5px solid #e0dfd8; color: #1D9E75; font-size: 13px; cursor: pointer; font-family: inherit; text-align: left; }
+.day-detail-add-btn:hover { background: #f5f5f0; }
+.cal-toggle-btn { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0.75rem 1rem 0; padding: 0.55rem; background: #f5f5f0; border: 0.5px solid #c8c7c0; border-radius: 8px; color: #6b6b63; font-size: 13px; cursor: pointer; font-family: inherit; width: calc(100% - 2rem); transition: background 0.15s; }
+.cal-toggle-btn:hover { background: #9FE1CB; }
+.cal-toggle-btn.active { background: #0F6E56; border-color: #085041; color: #fff; }
+.cal-toggle-btn.active i { color: #9FE1CB; }
+.cal-outer { margin: 0.5rem 1rem 0; background: #fff; border: 0.5px solid #e0dfd8; border-radius: 12px; overflow: hidden; animation: fadeIn 0.15s ease; }
+.cal-header { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 1rem; background: #0F6E56; }
+.cal-month-label { font-size: 13px; font-weight: 500; color: #fff; }
+.cal-nav { background: none; border: none; color: #9FE1CB; cursor: pointer; font-size: 16px; padding: 2px 6px; border-radius: 4px; display: flex; align-items: center; }
+.cal-nav:hover { background: #085041; }
+.cal-dow-row { display: grid; grid-template-columns: repeat(7,1fr) 44px; border-bottom: 0.5px solid #e0dfd8; }
+.cal-dow { font-size: 10px; font-weight: 500; color: #6b6b63; text-align: center; padding: 5px 0; }
+.cal-dow.weekend { color: #A32D2D; }
+.cal-dow.prom-header { color: #0F6E56; border-left: 0.5px solid #e0dfd8; font-size: 9px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7,1fr) 44px; }
+.cal-cell { border-right: 0.5px solid #e0dfd8; border-bottom: 0.5px solid #e0dfd8; padding: 5px 3px; min-height: 46px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.cal-cell.no-right { border-right: none; }
+.cal-cell.empty { background: #f5f5f0; }
+.cal-cell.has-data { cursor: pointer; }
+.cal-cell.has-data:hover { background: #E8F7F2; }
+.cal-cell.is-today { background: #E8F7F2; }
+.cal-cell.is-today .cal-day-num { background: #0F6E56; color: #fff; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; }
+.cal-cell.weekend-cell .cal-day-num { color: #A32D2D; }
+.cal-cell.is-today .cal-day-num { color: #fff !important; }
+.cal-day-num { font-size: 12px; font-weight: 500; color: #1a1a18; line-height: 20px; }
+.cal-cell.empty .cal-day-num { color: #9b9b93; }
+.cal-amount { font-size: 9.5px; font-weight: 500; color: #0F6E56; text-align: center; line-height: 1.2; }
+.cal-prom-cell { border-left: 0.5px solid #e0dfd8; border-bottom: 0.5px solid #e0dfd8; min-height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 2px; }
+.cal-prom-cell .prom-val { font-size: 9px; font-weight: 500; color: #0F6E56; text-align: center; }
+.cal-prom-cell .prom-na { font-size: 9px; color: #9b9b93; }
+.cal-day-detail { background: #fff; border-top: 0.5px solid #e0dfd8; grid-column: 1/-1; animation: fadeIn 0.12s ease; }
+.cal-day-detail-header { display: flex; justify-content: space-between; align-items: center; padding: 7px 1rem; background: #085041; }
+.cal-day-detail-title { font-size: 12px; font-weight: 500; color: #9FE1CB; }
+.cal-day-detail-total { font-size: 12px; font-weight: 500; color: #fff; }
+.cal-day-detail-item { display: flex; justify-content: space-between; padding: 6px 1rem; border-bottom: 0.5px solid #e0dfd8; }
+.cal-day-detail-item:last-child { border-bottom: none; }
+.cal-day-detail-name { font-size: 13px; color: #1a1a18; }
+.cal-day-detail-amount { font-size: 13px; font-weight: 500; color: #1a1a18; }
+.cal-day-detail-empty { font-size: 13px; color: #9b9b93; padding: 0.75rem 1rem; text-align: center; }
+.sync-btn { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0.75rem 1rem 0; padding: 0.6rem; background: none; border: 0.5px solid #c8c7c0; border-radius: 8px; color: #6b6b63; font-size: 13px; cursor: pointer; font-family: inherit; width: calc(100% - 2rem); }
+.sync-btn:hover { background: #f5f5f0; }
+.hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <h1><i class="ti ti-wallet" style="font-size:18px;vertical-align:-2px;margin-right:6px"></i>Mis Gastos</h1>
+      <span class="date-label" id="today-label"></span>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat-card clickable" id="stat-hoy-card" onclick="toggleHoyPanel()">
+      <div class="stat-label">Hoy <i class="ti ti-chevron-down" id="hoy-chevron" style="font-size:11px;vertical-align:0;transition:transform 0.15s"></i></div>
+      <div class="stat-value highlight" id="stat-hoy">$0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Últ. 7 días</div>
+      <div class="stat-value" id="stat-semana">$0</div>
+    </div>
+  </div>
+  <div id="hoy-panel" class="hidden" style="margin-bottom:0.75rem"></div>
+  <div class="section-header toggleable" onclick="toggleGastos()">
+    <span class="section-title-text">Gastos de hoy</span>
+    <i class="ti ti-chevron-down section-chevron" id="gastos-chevron"></i>
+  </div>
+  <div class="collapsible" id="gastos-collapsible">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th class="col-name">Nombre</th><th class="col-cat">Categoría</th><th class="col-amt">Monto</th><th class="col-del"></th></tr></thead>
+        <tbody id="gastos-body"></tbody>
+      </table>
+    </div>
+    <div class="total-row"><span class="total-label">Total hoy</span><span class="total-value" id="total-hoy">$0</span></div>
+    <div class="action-btns">
+      <button class="action-btn" onclick="addRow()"><i class="ti ti-plus"></i> Agregar gasto</button>
+      <button class="action-btn" onclick="toggleCatManager()"><i class="ti ti-tag"></i> Categorías</button>
+    </div>
+    <div id="cat-manager-panel" class="hidden" style="margin-top:0.25rem">
+      <div class="cat-manager">
+        <div class="cat-manager-header"><span class="cat-manager-title">Gestionar categorías</span><button class="cat-manager-close" onclick="toggleCatManager()"><i class="ti ti-x"></i></button></div>
+        <div class="cat-list" id="cat-list"></div>
+        <div class="cat-add-form">
+          <input id="new-cat-input" class="cat-add-input" placeholder="Nueva categoría…" onkeydown="if(event.key==='Enter') addNewCat()">
+          <button class="cat-add-submit" onclick="addNewCat()">+ Agregar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="section-title" style="margin-top:0.5rem">Esta semana</div>
+  <div class="weekly-section" id="weekly-section"></div>
+  <button class="cal-toggle-btn" id="cal-toggle-btn" onclick="toggleCalendar()">
+    <i class="ti ti-calendar-month"></i>
+    <span id="cal-btn-label">Ver mes completo</span>
+    <i class="ti ti-chevron-down" id="cal-chevron" style="font-size:11px;margin-left:auto;transition:transform 0.15s"></i>
+  </button>
+  <div id="cal-wrap" class="hidden"></div>
+  <button class="sync-btn" onclick="alert('Próximamente: conexión con Google Sheets')">
+    <i class="ti ti-table"></i> Conectar con Google Sheets ↗
+  </button>
+</div>
+
+<script>
+const DAYS_LONG  = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const DAYS_SHORT = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const CAL_DOW_LABELS = ['L','M','M','J','V','S','D'];
+const MONTHS_ES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const today=new Date(), todayD=today.getDate(), todayM=today.getMonth(), todayY=today.getFullYear();
+document.getElementById('today-label').textContent=today.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'});
+function dowToCol(dow){ return (dow+6)%7; }
+function dateKey(date){ return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`; }
+function isToday(date){ return date.toDateString()===today.toDateString(); }
+
+const DEFAULT_CATS=['Comida','Transporte','Entretención','Salud','Hogar','Otro'];
+let cats=[...DEFAULT_CATS], rows=[], activeWeekDay=null;
+let showingHoy=false, showingCal=false, showingCatManager=false, gastosExpanded=true;
+let calYear=todayY, calMonth=todayM, calActiveDay=null;
+const historyByDate={};
+
+function saveData(){
+  try{
+    localStorage.setItem('mg_rows',JSON.stringify(rows));
+    localStorage.setItem('mg_cats',JSON.stringify(cats));
+    localStorage.setItem('mg_history',JSON.stringify(historyByDate));
+  }catch(e){}
+}
+function loadData(){
+  try{
+    const r=localStorage.getItem('mg_rows');
+    const c=localStorage.getItem('mg_cats');
+    const h=localStorage.getItem('mg_history');
+    if(r)rows=JSON.parse(r);
+    if(c)cats=JSON.parse(c);
+    if(h)Object.assign(historyByDate,JSON.parse(h));
+  }catch(e){}
+}
+loadData();
+
+const fmt=n=>'$'+Math.round(n).toLocaleString('es-CL');
+const fmtShort=n=>n>=1000?'$'+(n/1000).toFixed(1)+'k':'$'+Math.round(n);
+function parseMonto(raw){return parseFloat(String(raw).replace(/\./g,'').replace(',','.'))||0;}
+function getDateData(date){return isToday(date)?rows:(historyByDate[dateKey(date)]||[]);}
+function getDateTotal(date){return getDateData(date).reduce((s,r)=>s+parseMonto(r.monto),0);}
+function getLast7Days(){const d=[];for(let i=0;i<7;i++){const x=new Date(today);x.setDate(todayD-i);d.push(x);}return d;}
+
+function addRow(name='',cat='',monto=''){rows.push({id:Date.now()+Math.random(),name,cat:cat||cats[0],monto});renderRows();}
+function deleteRow(id){rows=rows.filter(r=>r.id!==id);renderRows();}
+function updateField(id,field,value){const r=rows.find(r=>r.id===id);if(r)r[field]=value;updateStats();}
+function formatMontoInput(input){const raw=input.value.replace(/\D/g,'');const num=parseInt(raw||'0',10);input.value=num===0?'':num.toLocaleString('es-CL');updateField(parseFloat(input.dataset.id),'monto',num);}
+
+function addHistoryRow(dateStr){const d=new Date(dateStr);const key=dateKey(d);if(!historyByDate[key])historyByDate[key]=[];historyByDate[key].push({id:Date.now()+Math.random(),name:'',cat:cats[0],monto:''});renderWeek();updateStats();}
+function deleteHistoryRow(dateStr,id){const key=dateKey(new Date(dateStr));if(historyByDate[key])historyByDate[key]=historyByDate[key].filter(r=>r.id!==id);renderWeek();updateStats();}
+function updateHistoryField(dateStr,id,field,value){const key=dateKey(new Date(dateStr));const r=(historyByDate[key]||[]).find(r=>r.id===id);if(r)r[field]=value;updateStats();}
+function formatHistoryMonto(input,dateStr,id){const raw=input.value.replace(/\D/g,'');const num=parseInt(raw||'0',10);input.value=num===0?'':num.toLocaleString('es-CL');updateHistoryField(dateStr,id,'monto',num);}
+
+function renderRows(){
+  const tbody=document.getElementById('gastos-body');tbody.innerHTML='';
+  rows.forEach(r=>{
+    const tr=document.createElement('tr');
+    const opts=cats.map(c=>`<option value="${c}" ${c===r.cat?'selected':''}>${c}</option>`).join('');
+    const mv=parseMonto(r.monto);
+    tr.innerHTML=`<td><input class="cell-input" placeholder="ej: Almuerzo" value="${r.name||''}" oninput="updateField(${r.id},'name',this.value)"></td><td><select class="cell-select" onchange="updateField(${r.id},'cat',this.value)">${opts}</select></td><td><input class="cell-input right" placeholder="0" inputmode="numeric" data-id="${r.id}" value="${mv>0?mv.toLocaleString('es-CL'):''}" oninput="formatMontoInput(this)"></td><td><button class="delete-btn" onclick="deleteRow(${r.id})"><i class="ti ti-trash"></i></button></td>`;
+    tbody.appendChild(tr);
+  });
+  updateStats();
+}
+
+function toggleGastos(){gastosExpanded=!gastosExpanded;document.getElementById('gastos-collapsible').classList.toggle('collapsed',!gastosExpanded);document.getElementById('gastos-chevron').classList.toggle('collapsed',!gastosExpanded);}
+function toggleCatManager(){showingCatManager=!showingCatManager;document.getElementById('cat-manager-panel').classList.toggle('hidden',!showingCatManager);if(showingCatManager)renderCatList();}
+function renderCatList(){const list=document.getElementById('cat-list');list.innerHTML='';cats.forEach(c=>{const isD=DEFAULT_CATS.includes(c);const div=document.createElement('div');div.className='cat-item';div.innerHTML=`<span class="cat-item-name">${c}</span>${isD?`<span class="cat-item-default">predeterminada</span>`:`<button class="cat-delete-btn" onclick="deleteCat('${c}')"><i class="ti ti-trash" style="font-size:13px"></i></button>`}`;list.appendChild(div);});}
+function addNewCat(){const input=document.getElementById('new-cat-input');const val=input.value.trim();if(!val||cats.includes(val))return;cats.push(val);input.value='';renderCatList();renderRows();}
+function deleteCat(cat){cats=cats.filter(c=>c!==cat);rows.forEach(r=>{if(r.cat===cat)r.cat=cats[0];});Object.values(historyByDate).forEach(arr=>arr.forEach(r=>{if(r.cat===cat)r.cat=cats[0];}));renderCatList();renderRows();}
+
+function updateStats(){
+  const total=rows.reduce((s,r)=>s+parseMonto(r.monto),0);
+  const tk=dateKey(today);
+  if(rows.length)historyByDate[tk]=rows.map(r=>({...r}));else delete historyByDate[tk];
+  document.getElementById('stat-hoy').textContent=fmt(total);
+  document.getElementById('total-hoy').textContent=fmt(total);
+  document.getElementById('stat-semana').textContent=fmt(getLast7Days().reduce((s,d)=>s+getDateTotal(d),0));
+  renderWeek();
+  if(showingHoy)renderHoyPanel();
+  if(showingCal)renderCalendar();
+  saveData();
+}
+
+function toggleHoyPanel(){showingHoy=!showingHoy;document.getElementById('stat-hoy-card').classList.toggle('active',showingHoy);document.getElementById('hoy-chevron').style.transform=showingHoy?'rotate(180deg)':'rotate(0deg)';const p=document.getElementById('hoy-panel');if(!showingHoy){p.classList.add('hidden');p.innerHTML='';return;}renderHoyPanel();p.classList.remove('hidden');}
+function renderHoyPanel(){const p=document.getElementById('hoy-panel');const total=rows.reduce((s,r)=>s+parseMonto(r.monto),0);let h=`<div class="drop-panel"><div class="drop-panel-header"><span class="drop-panel-title">Gastos de hoy</span><span class="drop-panel-total">${fmt(total)}</span></div>`;if(!rows.length)h+=`<div class="drop-panel-empty">Sin gastos registrados</div>`;else rows.forEach(r=>{h+=`<div class="drop-panel-row"><div><div class="drop-panel-name">${r.name||'—'}</div><div class="drop-panel-cat">${r.cat}</div></div><div class="drop-panel-amount">${fmt(parseMonto(r.monto))}</div></div>`;});p.innerHTML=h+'</div>';}
+
+function renderWeek(){
+  const last7=getLast7Days();
+  const maxVal=Math.max(...last7.map(d=>getDateTotal(d)),1);
+  const container=document.getElementById('weekly-section');container.innerHTML='';
+  last7.forEach((d,idx)=>{
+    const t=getDateTotal(d),isTod=isToday(d),isActive=activeWeekDay===d.toDateString(),pct=Math.round((t/maxVal)*100),isLast=idx===last7.length-1;
+    const label=isTod?'Hoy':DAYS_SHORT[d.getDay()]+' '+d.getDate();
+    const rowDiv=document.createElement('div');
+    rowDiv.className='weekly-row'+(isTod?' weekly-today':'')+(isActive?' active':'');
+    if(isLast&&!isActive)rowDiv.style.borderBottom='none';
+    rowDiv.onclick=()=>toggleDayDetail(d.toDateString());
+    rowDiv.innerHTML=`<span class="weekly-day">${label}</span><div class="weekly-bar-wrap"><div class="weekly-bar" style="width:${pct}%"></div></div><span class="weekly-amount">${fmt(t)}</span><i class="ti ti-chevron-right weekly-chevron"></i>`;
+    container.appendChild(rowDiv);
+    if(isActive){
+      const data=getDateData(d),dtotal=data.reduce((s,r)=>s+parseMonto(r.monto),0);
+      const det=document.createElement('div');det.className='day-detail-inline';if(isLast)det.style.borderBottom='none';
+      const fullLabel=isTod?'Hoy':DAYS_LONG[d.getDay()]+' '+d.getDate();
+      const dStr=d.toDateString();
+      let tableRows='';
+      if(data.length===0){
+        tableRows=`<tr><td colspan="4"><div class="day-detail-empty">Sin gastos — agrega uno abajo</div></td></tr>`;
+      } else {
+        data.forEach(r=>{
+          const mv=parseMonto(r.monto);
+          const catOpts=cats.map(c=>`<option value="${c}" ${c===r.cat?'selected':''}>${c}</option>`).join('');
+          if(isTod){
+            tableRows+=`<tr><td class="ddt-name"><input class="cell-input" style="padding-left:1rem" placeholder="Nombre" value="${r.name||''}" oninput="updateField(${r.id},'name',this.value)"></td><td><select class="cell-select" onchange="updateField(${r.id},'cat',this.value)">${catOpts}</select></td><td><input class="cell-input right" placeholder="0" inputmode="numeric" data-id="${r.id}" value="${mv>0?mv.toLocaleString('es-CL'):''}" oninput="formatMontoInput(this)"></td><td><button class="delete-btn" onclick="deleteRow(${r.id})"><i class="ti ti-trash"></i></button></td></tr>`;
+          } else {
+            tableRows+=`<tr><td class="ddt-name"><input class="cell-input" style="padding-left:1rem" placeholder="Nombre" value="${r.name||''}" oninput="updateHistoryField('${dStr}',${r.id},'name',this.value)"></td><td><select class="cell-select" onchange="updateHistoryField('${dStr}',${r.id},'cat',this.value)">${catOpts}</select></td><td><input class="cell-input right" placeholder="0" inputmode="numeric" value="${mv>0?mv.toLocaleString('es-CL'):''}" oninput="formatHistoryMonto(this,'${dStr}',${r.id})"></td><td><button class="delete-btn" onclick="deleteHistoryRow('${dStr}',${r.id})"><i class="ti ti-trash"></i></button></td></tr>`;
+          }
+        });
+      }
+      det.innerHTML=`<div class="day-detail-header"><span class="day-detail-title">${fullLabel}</span><span class="day-detail-total">${fmt(dtotal)}</span></div><table class="day-detail-table"><tbody>${tableRows}</tbody></table><button class="day-detail-add-btn" onclick="${isTod?`addRow()`:`addHistoryRow('${dStr}')`}"><i class="ti ti-plus" style="font-size:13px"></i> Agregar gasto a este día</button>`;
+      container.appendChild(det);
+    }
+  });
+}
+function toggleDayDetail(dateStr){activeWeekDay=activeWeekDay===dateStr?null:dateStr;renderWeek();}
+
+function toggleCalendar(){showingCal=!showingCal;document.getElementById('cal-toggle-btn').classList.toggle('active',showingCal);document.getElementById('cal-chevron').style.transform=showingCal?'rotate(180deg)':'rotate(0deg)';document.getElementById('cal-btn-label').textContent=showingCal?'Ocultar calendario':'Ver mes completo';const w=document.getElementById('cal-wrap');if(!showingCal){w.classList.add('hidden');w.innerHTML='';calActiveDay=null;return;}renderCalendar();w.classList.remove('hidden');}
+function getCalDayTotal(y,m,d){if(y===todayY&&m===todayM&&d===todayD)return rows.reduce((s,r)=>s+parseMonto(r.monto),0);return(historyByDate[`${y}-${m}-${d}`]||[]).reduce((s,r)=>s+parseMonto(r.monto),0);}
+function getCalDayData(y,m,d){if(y===todayY&&m===todayM&&d===todayD)return rows;return historyByDate[`${y}-${m}-${d}`]||[];}
+function renderCalendar(){
+  const wrap=document.getElementById('cal-wrap');
+  const dim=new Date(calYear,calMonth+1,0).getDate();
+  const firstCol=dowToCol(new Date(calYear,calMonth,1).getDay());
+  let monthTotal=0;for(let d=1;d<=dim;d++)monthTotal+=getCalDayTotal(calYear,calMonth,d);
+  const cells=[];for(let i=0;i<firstCol;i++)cells.push(null);for(let d=1;d<=dim;d++)cells.push(d);while(cells.length%7!==0)cells.push(null);
+  const dowHtml=CAL_DOW_LABELS.map((l,i)=>`<div class="cal-dow${i>=5?' weekend':''}">${l}</div>`).join('')+`<div class="cal-dow prom-header">x&#772;</div>`;
+  let gridHtml='';
+  for(let i=0;i<cells.length;i++){
+    const d=cells[i],col=i%7;
+    if(d===null){gridHtml+=`<div class="cal-cell empty${col===6?' no-right':''}"><span class="cal-day-num" style="opacity:0">0</span></div>`;}
+    else{const t=getCalDayTotal(calYear,calMonth,d),isTod=calYear===todayY&&calMonth===todayM&&d===todayD,hasData=t>0,isActive=calActiveDay===d,isWeekend=col>=5;let cls='cal-cell'+(hasData?' has-data':'')+(isTod?' is-today':'')+(isActive?' active':'')+(isWeekend?' weekend-cell':'')+(col===6?' no-right':'');gridHtml+=`<div class="${cls}" onclick="${hasData||isTod?`toggleCalDay(${d})`:''}"><span class="cal-day-num">${d}</span>${hasData?`<span class="cal-amount">${fmtShort(t)}</span>`:''}</div>`;}
+    if(col===6){const rowStart=i-6;let wkTotal=0,wkDays=0;for(let j=rowStart;j<=i;j++){const dd=cells[j];if(dd!==null){const t=getCalDayTotal(calYear,calMonth,dd);if(t>0){wkTotal+=t;wkDays++;}}}const prom=wkDays>0?Math.round(wkTotal/wkDays):null;gridHtml+=`<div class="cal-prom-cell">${prom!==null?`<span class="prom-val">${fmtShort(prom)}</span>`:`<span class="prom-na">—</span>`}</div>`;if(calActiveDay!==null){const aci=cells.indexOf(calActiveDay);if(aci>=rowStart&&aci<=i){const data=getCalDayData(calYear,calMonth,calActiveDay),t=getCalDayTotal(calYear,calMonth,calActiveDay),dayName=DAYS_LONG[new Date(calYear,calMonth,calActiveDay).getDay()];gridHtml+=`<div class="cal-day-detail"><div class="cal-day-detail-header"><span class="cal-day-detail-title">${dayName} ${calActiveDay} de ${MONTHS_ES[calMonth]}</span><span class="cal-day-detail-total">${fmt(t)}</span></div>`;if(!data.length)gridHtml+=`<div class="cal-day-detail-empty">Sin gastos</div>`;else data.forEach(r=>{gridHtml+=`<div class="cal-day-detail-item"><span class="cal-day-detail-name">${r.name||'—'}<span style="color:#9b9b93;font-size:11px;margin-left:6px">${r.cat||''}</span></span><span class="cal-day-detail-amount">${fmt(parseMonto(r.monto))}</span></div>`;});gridHtml+=`</div>`;}}}
+  }
+  wrap.innerHTML=`<div class="cal-outer" style="margin:0"><div class="cal-header"><button class="cal-nav" onclick="calMonth--;if(calMonth<0){calMonth=11;calYear--;}calActiveDay=null;renderCalendar()"><i class="ti ti-chevron-left"></i></button><span class="cal-month-label">${MONTHS_ES[calMonth]} ${calYear} · ${fmt(monthTotal)}</span><button class="cal-nav" onclick="calMonth++;if(calMonth>11){calMonth=0;calYear++;}calActiveDay=null;renderCalendar()"><i class="ti ti-chevron-right"></i></button></div><div class="cal-dow-row">${dowHtml}</div><div class="cal-grid">${gridHtml}</div></div>`;
+}
+function toggleCalDay(d){calActiveDay=calActiveDay===d?null:d;renderCalendar();}
+
+renderRows();
+</script>
+</body>
+</html>
